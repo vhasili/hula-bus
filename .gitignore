@@ -1,0 +1,5 @@
+.env
+node_modules/
+hula-bus-grupo*.json
+hula-bus-copia*.json
+CLAUDE.md
