@@ -115,7 +115,7 @@ function resumen() {
 const base = t => ({normal: {ida: {m: "n"}, vta: {m: "n"}}, tarde: {ida: {m: "n"}, vta: {m: "t"}}, guardia: {ida: {m: "n"}, vta: {m: "-"}}, saliente: {ida: {m: "-"}, vta: {m: "n"}}, no: {ida: {m: "-"}, vta: {m: "-"}}, otro: {ida: {m: "n"}, vta: {m: "n"}}}[t]);
 const nuevo = t => ({t, coche: "auto", ...JSON.parse(JSON.stringify(base(t)))});
 const COCHE = {auto: "Lo que toque", si: "Llevo el mío", no: "Sin coche", lugo: "Ya lo tengo en Lugo", deja: "Lo dejo en Lugo"};
-function frase(d, a) { const i = {n: `Ida ${a.saleDesde}–${a.saleHasta}`, h: "Ida a las " + d.ida.h, f: "Vienes de otro sitio", "-": ""}[d.ida.m], v = {n: `Vuelta ${a.vuelveDesde}–${a.vuelveHasta}`, t: "Vuelves por la tarde", h: "Vuelta a las " + d.vta.h, f: "Te vas a otro sitio", "-": d.t === "guardia" ? "Te quedas de guardia" : ""}[d.vta.m]; return [i, v, d.coche !== "auto" ? COCHE[d.coche] : "", d.nota].filter(Boolean).join(" · ") || "No cuentan contigo"; }
+function frase(d, a) { const i = {n: `Ida ${a.saleDesde}–${a.saleHasta}`, h: "Ida a las " + d.ida.h, f: "Vienes de otro sitio", "-": ""}[d.ida.m], v = {n: `Vuelta ${a.vuelveDesde}–${a.vuelveHasta}`, t: "Vuelves por la tarde", h: "Vuelta a las " + d.vta.h, f: "Te vas a otro sitio", "-": d.t === "guardia" ? (d.ida.m === "-" ? "Ya estás en Lugo · Te quedas de guardia" : "Te quedas de guardia") : ""}[d.vta.m]; return [i, v, d.coche !== "auto" ? COCHE[d.coche] : "", d.nota].filter(Boolean).join(" · ") || "No cuentan contigo"; }
 function vSemana() {
   const id = quienSem || D.yo.id, l = semMia, ds = diasDe(l, id), f = fest(l), a = S().ajustes, w = W(l), q = ds.filter((d, k) => !d && !f.includes(k)).length, ajeno = id !== D.yo.id, sucio = borr[l + id];
   const pts = (d, k) => `<label class="campo">Te recogen en<select data-d="${k}|punto"><option value="">${esc((punto(de(id).punto) || {nombre: "Sin elegir"}).nombre)} (siempre)</option>${a.puntos.filter(p => p.id !== de(id).punto).map(p => `<option value="${esc(p.id)}" ${d.punto === p.id ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label>`;
@@ -130,7 +130,7 @@ function vSemana() {
   ${w.plan && Object.values(Motor.cambiados(w.plan, W(l).act)).some(x => x.includes(id)) ? `<div class="nota"><p>Esta semana ya estaba repartida. Para que cuente el cambio, hay que volver a repartir ese día.</p><button class="btn" data-ir="tabla" data-semtabla="${l}">Ir a la tabla</button></div>` : ""}</main>`;
 }
 let temp = {};
-function anotar(l, id, ds) { const c = l + id; borr[c] = ds; pintar(); clearTimeout(temp[c]); temp[c] = setTimeout(() => enviar(l, id), 700); }
+function anotar(l, id, ds) { const c = l + id; ds = Nucleo.guardias(ds, diasDe(l, id)); borr[c] = ds; pintar(); clearTimeout(temp[c]); temp[c] = setTimeout(() => enviar(l, id), 700); }
 async function enviar(l, id) { const c = l + id, ds = borr[c]; if (!ds) return;
   const b = ds.map(d => { if (!d) return null; d = JSON.parse(JSON.stringify(d)); if (d.ida.m === "h" && !d.ida.h) d.ida.h = "06:30"; if (d.vta.m === "h" && !d.vta.h) d.vta.h = "13:00"; return d; });
   try { await D.op("actividad", {lunes: l, id, dias: b}); if (borr[c] === ds) delete borr[c]; } catch (e) { falla(e); if (["red", "kdrive"].includes(e.codigo)) temp[c] = setTimeout(() => enviar(l, id), 8000); else delete borr[c]; } if (document.activeElement && document.activeElement.matches("[id^=nota]")) return; pintar(); }

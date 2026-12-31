@@ -17,12 +17,13 @@ const Datos = (() => {
       throw {codigo: j.error, texto: j.texto || {origen: "Este servidor solo admite la web oficial de la app (variable ORIGEN en Render)", kdrive: "El servidor no ha podido guardar en kDrive. Prueba otra vez.", sesion: "Vuelve a entrar con la contraseña del grupo", red: "El servidor no contesta"}[j.error] || "No se ha podido hacer"};
     } finally { clearTimeout(t); lento(false); }
   }
-  const poner = e => { const {hecho, ...x} = e; D.estado = x; if (!demo) pon("-estado", x); };
+  const arregla = e => { for (const l in e.semanas) for (const a of Object.values(e.semanas[l].act || {})) a.dias = Nucleo.guardias(a.dias); return e; }; // guardias seguidas ya guardadas
+  const poner = e => { const {hecho, ...x} = e; D.estado = arregla(x); if (!demo) pon("-estado", x); };
   const guardarLocal = () => { pon("-datos", local); poner(Nucleo.publico(local)); };
 
   D.iniciar = () => {
     if (demo) { local = lee("-datos"); if (!local || !local.personas || local.base !== EJEMPLO.base) { local = Nucleo.importar(JSON.parse(JSON.stringify(EJEMPLO))); local.base = EJEMPLO.base; ses = EJEMPLO.yo ? {id: EJEMPLO.yo} : null; } D.nombres = local.personas; if (ses) poner(Nucleo.publico(local)); }
-    else if (ses) { const e = lee("-estado"); if (e) D.estado = e; }
+    else if (ses) { const e = lee("-estado"); if (e) D.estado = arregla(e); }
   };
   D.dentro = () => !!ses;
   D.traer = async () => { if (demo || !ses) return false; const r = await pedir({op: "estado", rev: D.estado && D.estado.rev}); if (r.igual) return false; poner(r); return true; };

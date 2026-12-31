@@ -31,6 +31,12 @@
     if (texto(x.nota, 80)) o.nota = texto(x.nota, 80);
     return o;
   }
+  /* Guardias seguidas: quien hizo guardia ayer y se quedó ya está en Lugo, así que hoy no sube.
+     Si se ha puesto otra hora o que viene de otro sitio, se respeta. «antes»: cómo estaba la semana, para devolver la ida si ya no se queda */
+  const seQueda = (ds, k) => !!(k > 0 && ds && ds[k - 1] && ds[k - 1].t === "guardia" && ds[k - 1].vta.m === "-");
+  const guardias = (ds, antes) => ds.map((d, k) => { if (!d || d.t !== "guardia") return d;
+    if (seQueda(ds, k)) return d.ida.m === "n" ? {...d, ida: {m: "-"}} : d;
+    return d.ida.m === "-" && seQueda(antes, k) ? {...d, ida: {m: "n"}} : d; });
   function plan(e, p) {
     exige(p && Array.isArray(p.dias) && p.dias.length === 5);
     const hay = new Set(e.personas.map(x => x.id));
@@ -52,7 +58,7 @@
   const OPS = {
     actividad(e, d, yo) {
       exige(esLunes(d.lunes)); exige(e.personas.some(p => p.id === d.id), "persona"); exige(Array.isArray(d.dias) && d.dias.length === 5);
-      const w = semana(e, d.lunes); w.act[d.id] = {dias: d.dias.map(dia), por: yo.id, t: Date.now()};
+      const w = semana(e, d.lunes); w.act[d.id] = {dias: guardias(d.dias.map(dia)), por: yo.id, t: Date.now()};
     },
     festivos(e, d) { exige(esLunes(d.lunes) && Array.isArray(d.dias)); semana(e, d.lunes).fest = [...new Set(d.dias.filter(n => n >= 0 && n < 5 && n % 1 === 0))]; },
     plan(e, d, yo) {
@@ -116,5 +122,5 @@
       if (o.plan) { w.plan = {...plan(e, o.plan), por: "-", t: o.plan.t || 0}; w.v = 1; } }
     e.rev = 1; return e;
   }
-  return {enlace, vacio, aplicar, publico, importar, saldos, media, error, esLunes};
+  return {enlace, guardias, seQueda, vacio, aplicar, publico, importar, saldos, media, error, esLunes};
 });
